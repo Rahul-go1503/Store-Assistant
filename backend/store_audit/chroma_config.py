@@ -24,5 +24,9 @@ chroma_client = chromadb.Client(
 )
 # 👇 Create or get a collection
 collection = chroma_client.get_or_create_collection(
-    name="store_audit_records"
+    name="store_insights"
+)
+
+store_collection = chroma_client.get_or_create_collection(
+    name="store_insights"
 )

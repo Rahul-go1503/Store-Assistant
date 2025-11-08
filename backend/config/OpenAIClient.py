@@ -8,6 +8,7 @@ api_key = os.getenv("AZURE_OPENAI_API_KEY")
 endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
 deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT")
 api_version = os.getenv('AZURE_OPENAI_API_VERSION')
+emb_deployment = os.getenv("AZURE_OPENAI_EMB_DEPLOYMENT")
 
 client = AzureOpenAI(
         api_version=api_version,
