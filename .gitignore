@@ -5,3 +5,5 @@ __pycache__/
 .venv
 env/
 venv/
+sample_data/
+chroma_store/
