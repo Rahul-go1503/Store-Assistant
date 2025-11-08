@@ -89,12 +89,12 @@ def get_store_reviews(config, full_address, store_name ):
     }
 
     if not data_id:
-        print(f"⚠️ No data_id found for {store_name}")
+        print(f"No data_id found for {store_name}")
         return
 
     all_reviews = []
     next_page_token = None
-    print(f"📄 Fetching reviews for: {store_name}")
+    print(f"Fetching reviews for: {store_name}")
 
     while True:
         reviews_url = "https://serpapi.com/search.json"
@@ -108,7 +108,7 @@ def get_store_reviews(config, full_address, store_name ):
 
         reviews_response = requests.get(reviews_url, params=reviews_params)
         if reviews_response.status_code != 200:
-            print(f"❌ Failed to fetch reviews for {store_name}")
+            print(f"Failed to fetch reviews for {store_name}")
             break
 
         reviews_data = reviews_response.json()
@@ -129,7 +129,7 @@ def get_store_reviews(config, full_address, store_name ):
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(all_reviews, f, ensure_ascii=False, indent=4)
 
-    print(f"✅ Saved {len(all_reviews)} reviews for {store_name} -> {filename}")
+    print(f"Saved {len(all_reviews)} reviews for {store_name} -> {filename}")
         
 
 def main():
@@ -137,7 +137,7 @@ def main():
     store_list = fetch_store_names(config)
 
     for store in store_list:
-        print(f"🔍 Fetching reviews for: {store['store_id']}")
+        print(f"Fetching reviews for: {store['store_id']}")
         get_store_reviews(config, store["full_address"], store["store_id"])
 
 
