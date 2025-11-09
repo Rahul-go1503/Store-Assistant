@@ -1,6 +1,4 @@
 import json
-from flask import Flask, request # type: ignore
-from flask_cors import CORS # type: ignore
 from src import *
 from generate_store_insights import generate_store_insights_from_all_sources
 from handle_reviews import get_store_reviews
@@ -32,12 +30,12 @@ if __name__=="__main__":
     # get_store_reviews()
 
     # analyzing data from all sources and generating store insights from all sources -> created the store_insights.json
-    generate_store_insights_from_all_sources()
+    # generate_store_insights_from_all_sources()
 
     # feed this to chroma_db
     embed_insights()
 
-    
+
 
 
 
