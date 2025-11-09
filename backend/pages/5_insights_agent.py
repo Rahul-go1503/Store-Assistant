@@ -1,7 +1,7 @@
 # pages/5_insights_agent.py
 import streamlit as st
 import os
-from fr_config.connection import get_engine, fetch_df
+from config.db_connection import get_engine, fetch_df
 from calculations.combine_metrics import build_category_payload
 import openai
 import tempfile

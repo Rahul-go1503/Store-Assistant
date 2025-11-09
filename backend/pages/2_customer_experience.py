@@ -1,6 +1,6 @@
 # pages/2_customer_experience.py
 import streamlit as st
-from fr_config.connection import get_engine, fetch_df
+from config.db_connection import get_engine, fetch_df
 from calculations.combine_metrics import build_category_payload
 import os
 

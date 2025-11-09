@@ -1,7 +1,7 @@
 
 import os
 import pandas as pd
-from fr_config.connection import fetch_df
+from config.db_connection import fetch_df
 
 # Env
 SCHEMA =  "dbo"
