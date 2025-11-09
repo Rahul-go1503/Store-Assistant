@@ -200,3 +200,4 @@ faiss-cpu==1.9.0
 crewai==0.76.9
 crewai-tools==0.13.4
 openpyxl==3.1.5
+pyodbc

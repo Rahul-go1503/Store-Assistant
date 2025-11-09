@@ -22,34 +22,49 @@ def get_llm_response(config, query):
     return response.content
     
 
-# 1️⃣ Connect to MSSQL
-def fetch_store_names(config):
-    """Fetch store names from SQL Server using values from config.json"""
+# Connect to MSSQL
+def fetch_store_names():
+    """Fetch store names from SQL Server using values from environment variables."""
 
     conn_str = (
         f"DRIVER={{ODBC Driver 17 for SQL Server}};"
-        f"SERVER={config['SQL_SERVER']};"
-        f"DATABASE={config['SQL_DATABASE']};"
-        f"UID={config['SQL_USER']};"
-        f"PWD={config['SQL_PASSWORD']}"
+        f"SERVER={os.getenv('SQL_SERVER', 'localhost')};"
+        f"DATABASE={os.getenv('SQL_DATABASE')};"
+        f"UID={os.getenv('MSSQL_USERNAME')};"
+        f"PWD={os.getenv('SQL_PASSWORD')}"
     )
 
-    conn = pyodbc.connect(conn_str)
-    cursor = conn.cursor()
-    cursor.execute("SELECT [store id] as store_id, [full address] as full_address, [geo location id] as geo_location_id FROM dbo.store_info WHERE [store id] in ('Store4','Store5')")
-    rows = cursor.fetchall()
-    conn.close()
+    query = """
+        SELECT 
+            [store id] AS store_id, 
+            [full address] AS full_address, 
+            [geo location id] AS geo_location_id 
+        FROM dbo.store_info 
+        WHERE [store id] IN ('Store4', 'Store5')
+    """
 
-    # Convert rows to a list of dictionaries
     store_list = []
-    for row in rows:
-        store_list.append({
-            "store_id": row[0],
-            "full_address": row[1],
-            "geo_location_id": row[2]
-        })
+
+    try:
+        with pyodbc.connect(conn_str) as conn:
+            cursor = conn.cursor()
+            cursor.execute(query)
+            rows = cursor.fetchall()
+
+            for row in rows:
+                store_list.append({
+                    "store_id": row[0],
+                    "full_address": row[1],
+                    "geo_location_id": row[2]
+                })
+
+    except pyodbc.Error as e:
+        print(f"Database error: {e}")
+    except Exception as e:
+        print(f"Unexpected error: {e}")
 
     return store_list
+
 
 def get_store_reviews(config, full_address, store_name ):
     """Fetch customer reviews from Google Maps Reviews via SerpAPI"""
