@@ -36,7 +36,7 @@ def fetch_store_names(config):
 
     conn = pyodbc.connect(conn_str)
     cursor = conn.cursor()
-    cursor.execute("SELECT [store id] as store_id, [full address] as full_address, [geo location id] as geo_location_id FROM dbo.store_info")
+    cursor.execute("SELECT [store id] as store_id, [full address] as full_address, [geo location id] as geo_location_id FROM dbo.store_info WHERE [store id] in ('Store4','Store5')")
     rows = cursor.fetchall()
     conn.close()
 
@@ -105,6 +105,7 @@ def get_store_reviews(config, full_address, store_name ):
         }
         if next_page_token:
             reviews_params["next_page_token"] = next_page_token
+            reviews_params["num"] = 20
 
         reviews_response = requests.get(reviews_url, params=reviews_params)
         if reviews_response.status_code != 200:
