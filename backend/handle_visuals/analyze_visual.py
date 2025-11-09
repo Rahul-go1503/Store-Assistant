@@ -15,7 +15,7 @@ if os.path.exists(STORE_INSIGHTS_PATH):
 else:
     all_insights = {}
 
-def save_insight(store_id, name, insights, data_type="image"):
+def save_insight(store_id,date, name, insights, data_type="image"):
     """
     Save structured insights (image or video) to the JSON file under the correct store.
     data_type: "image" or "video"
@@ -33,7 +33,7 @@ def save_insight(store_id, name, insights, data_type="image"):
         store_data["videos"] = []
     if "reviews" not in store_data:
         store_data["reviews"] = []
-
+    # print(date,insights)
     # Try to parse insights if it's a string
     if isinstance(insights, str):
         try:
@@ -51,9 +51,10 @@ def save_insight(store_id, name, insights, data_type="image"):
         
     store_data[f"{data_type}s"].append({
         entry_key: name,
+        "date": date,
         "insights": insights
     })
-
+    # print(store_data)
     # Update global insights
     all_insights[store_id] = store_data
 
@@ -80,7 +81,7 @@ def extract_frames(video_path, frame_rate=FRAME_RATE):
     vidcap = cv2.VideoCapture(video_path)
     filename = os.path.basename(video_path)
     store_id = filename.split('-')[0]
-    output_dir = os.path.join("backend", "sample_data", "video_frames",store_id, filename)
+    output_dir = os.path.join("backend","data", "sample_data", "video_frames",store_id, filename)
     os.makedirs(output_dir, exist_ok=True)
     fps = int(vidcap.get(cv2.CAP_PROP_FPS))
     count = 0
@@ -156,7 +157,7 @@ def analyze_store_image(image_path: str):
             return None
 
         result = response.choices[0].message.content
-        save_insight(store_id=store_id, name=filename,insights=result)
+        save_insight(store_id=store_id,date=date, name=filename,insights=result)
         return result
 
     except OpenAIError as e:
@@ -220,7 +221,7 @@ def analyze_store_video(video_path: str):
             return None
 
         result = response.choices[0].message.content
-        save_insight(store_id=store_id, name=filename,insights=result, data_type='video')
+        save_insight(store_id=store_id,date=date, name=filename,insights=result, data_type='video')
         return result
 
     except OpenAIError as e:

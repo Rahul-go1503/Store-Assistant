@@ -16,7 +16,7 @@ def app():
 
     payload = build_category_payload(engine, sel_stores)
     cat = payload["categories"].get("Store Environment", {})
-
+    print(payload)
     for mname, meta in cat.items():
         st.metric(mname, value=meta["value"] or "N/A", delta="")
         st.write(f"Source: {meta.get('source', 'N/A')}  —  Date: {meta.get('date', 'N/A')}")

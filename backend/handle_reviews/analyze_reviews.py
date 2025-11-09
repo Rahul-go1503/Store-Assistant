@@ -41,8 +41,8 @@ def analyze_customer_review(review: dict, store_id: str, iso_date: datetime):
         #     "iso_date": iso_date.isoformat(),
         #     "analysis": result,
         # }
-
-        save_insight(store_id=store_id, name= review_id,insights=result, data_type="review")
+        # print(result)
+        save_insight(store_id=store_id,date=iso_date.strftime("%Y-%m-%d"), name= review_id,insights=result, data_type="review")
         return result
 
     except OpenAIError as e:

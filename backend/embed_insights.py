@@ -28,7 +28,7 @@ def load_image_insights_to_embedding():
     with open(STORE_INSIGHTS_PATH, "r", encoding="utf-8") as f:
         images_insights_data = json.load(f)
 
-    existing_ids = get_existing_ids()
+    # existing_ids = get_existing_ids()
     documents, metadatas, ids = [], [], []
 
     for store, store_data in images_insights_data.items():
@@ -38,8 +38,8 @@ def load_image_insights_to_embedding():
             insights = image.get("insights", {})
 
             record_id = f"{store}_{image_name}".replace(" ", "_")
-            if record_id in existing_ids:
-                continue  # Skip duplicates
+            # if record_id in existing_ids:
+            #     continue  # Skip duplicates
 
             # If insights is a string, parse it
             if isinstance(insights, str):
@@ -165,18 +165,18 @@ def load_reviews_insights_to_embedding():
     with open(STORE_INSIGHTS_PATH, "r", encoding="utf-8") as f:
         reviews_insights_data = json.load(f)
 
-    existing_ids = get_existing_ids()
+    # existing_ids = get_existing_ids()
     documents, metadatas, ids = [], [], []
 
     for store, store_data in reviews_insights_data.items():
         for review in store_data.get("reviews", []):
-            review_name = review.get("review", "unknown.mp4")
+            review_name = review.get("review", "no_review_id")
             # date = extract_date_from_filename(review_name)
             insights = review.get("insights", {})
-
+            date = review.get("date","1900-01-01")
             record_id = f"{store}_{review_name}".replace(" ", "_")
-            if record_id in existing_ids:
-                continue  # Skip duplicates
+            # if record_id in existing_ids:
+            #     continue  # Skip duplicates
 
             # If insights is a string, parse it
             if isinstance(insights, str):
@@ -189,7 +189,7 @@ def load_reviews_insights_to_embedding():
             # Build descriptive text for embedding
             text = (
                 f"Store: {store}\n"
-                f"Date: {'NA'}\n"
+                f"Date: {date}\n"
                 f"Cleanliness Score: {insights.get('cleanliness_score')}, "
                 f"Alert Severity: {insights.get('cleanliness_alert_severity')}, "
                 f"Confidence: {insights.get('cleanliness_confidence')}\n"
@@ -207,10 +207,10 @@ def load_reviews_insights_to_embedding():
             metadatas.append({
                 "store": store,
                 "source": "image",
-                "date": 'NA',
+                "date": date,
                 "review_name": review_name
             })
-            ids.append(record_id)
+            ids.append(f"{record_id}_1")
 
     if not documents:
         print(" No valid or new review insights found to embed.")
@@ -235,7 +235,7 @@ def load_videos_insights_to_embedding():
     with open(STORE_INSIGHTS_PATH, "r", encoding="utf-8") as f:
         videos_insights_data = json.load(f)
 
-    existing_ids = get_existing_ids()
+    # existing_ids = get_existing_ids()
     documents, metadatas, ids = [], [], []
 
     for store, store_data in videos_insights_data.items():
@@ -245,8 +245,8 @@ def load_videos_insights_to_embedding():
             insights = video.get("insights", {})
 
             record_id = f"{store}_{video_name}".replace(" ", "_")
-            if record_id in existing_ids:
-                continue  # Skip duplicates
+            # if record_id in existing_ids:
+            #     continue  # Skip duplicates
 
             # If insights is a string, parse it
             if isinstance(insights, str):
@@ -297,6 +297,6 @@ def load_videos_insights_to_embedding():
     print(f" ✅ Successfully embedded {len(documents)} new video insights into ChromaDB collection '{CHROMA_COLLECTION}'")
 
 if __name__ == "__main__":
-    # load_image_insights_to_embedding()
-    # load_videos_insights_to_embedding()
+    load_image_insights_to_embedding()
+    load_videos_insights_to_embedding()
     load_reviews_insights_to_embedding()
