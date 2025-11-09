@@ -1,5 +1,5 @@
 import os
-from store_audit.analyze_visual import analyze_store_image, analyze_store_video
+from handle_visuals.analyze_visual import analyze_store_image, analyze_store_video
 from utils.paths import IMAGE_FOLDER, VIDEO_FOLDER
 
 image_folder = IMAGE_FOLDER

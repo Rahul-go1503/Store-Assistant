@@ -1,7 +1,7 @@
 import os
 import json
 import re
-from store_audit.chromaDb import embed_text
+from handle_visuals.chromaDb import embed_text
 from config.chroma_config import collection
 
 # ====== CONFIG ======

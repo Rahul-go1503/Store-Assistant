@@ -1,4 +1,4 @@
-from store_audit.chroma_config import collection
+from handle_visuals.chroma_config import collection
 from config.OpenAIClient import client, deployment, emb_deployment
 
 
