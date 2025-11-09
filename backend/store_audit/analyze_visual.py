@@ -91,7 +91,7 @@ def save_insight(store_id, image_name, insights):
         "insights": insights
     })
     all_insights[store_id] = store_data
-    with open(INSIGHTS_PATH, "w") as f:
+    with open(STORE_INSIGHTS_PATH, "w") as f:
         json.dump(all_insights, f, indent=4)
 
 def aggregate_store_scores():
@@ -102,7 +102,7 @@ def aggregate_store_scores():
                 if isinstance(v, (int, float)):
                     scores[k].append(v)
         data["aggregated"] = {f"average_{k}": round(mean(v), 2) for k, v in scores.items() if v}
-    with open(INSIGHTS_PATH, "w") as f:
+    with open(STORE_INSIGHTS_PATH, "w") as f:
         json.dump(all_insights, f, indent=4)
 
 # aggregate_store_scores()
@@ -142,7 +142,7 @@ def analyze_store_image(image_path: str):
 
     # 1️⃣ Validate image path
     if not os.path.exists(image_path):
-        print(f"❌ File not found: {image_path}")
+        print(f" File not found: {image_path}")
         return None
 
     # 2️⃣ Encode image safely
@@ -191,10 +191,10 @@ def analyze_store_image(image_path: str):
         return result
 
     except OpenAIError as e:
-        print(f"❌ OpenAI API error for {image_path}: {e}")
+        print(f" OpenAI API error for {image_path}: {e}")
         return None
     except Exception as e:
-        print(f"⚠️ Unexpected error analyzing {image_path}: {e}")
+        print(f" Unexpected error analyzing {image_path}: {e}")
         return None
 
 
@@ -206,7 +206,7 @@ def analyze_store_video(video_path: str):
 
     # 1️⃣ Validate image path
     if not os.path.exists(video_path):
-        print(f"❌ File not found: {video_path}")
+        print(f" File not found: {video_path}")
         return None
 
     # # 2️⃣ Encode image safely
