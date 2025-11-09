@@ -1,14 +1,14 @@
 import json
 import re
 import os
-from store_audit.chroma_config import collection
-from config.OpenAIClient import client
+from store_audit.chroma_config import collection, store_collection
+from config.OpenAIClient import client, emb_deployment
 from store_audit.analyze_store_image import analyze_store_image
 
 def embed_text(texts):
     """Generate embeddings using Azure OpenAI"""
     response = client.embeddings.create(
-        model="embedding_model",
+        model=emb_deployment,
         input=texts
     )
     return [d.embedding for d in response.data]
@@ -38,18 +38,18 @@ def store_audit_result(store_id, date, scorecard_json):
             Recommendation: {overall_recommendation}
             """
 
-            collection.add(
-                documents=[text_doc],
-                ids=[f"{store_id}_{metric}_{date}"],
-                metadatas=[{
-                    "store_id": store_id,
-                    "date": date,
-                    "metric": metric,
-                    "score": score,
-                    "justification": justification
-                }],
-                embeddings=embed_text([text_doc])
-            )
+            # collection.add(
+            #     documents=[text_doc],
+            #     ids=[f"{store_id}_{metric}_{date}"],
+            #     metadatas=[{
+            #         "store_id": store_id,
+            #         "date": date,
+            #         "metric": metric,
+            #         "score": score,
+            #         "justification": justification
+            #     }],
+            #     embeddings=embed_text([text_doc])
+            # )
         print(f"✅ Stored results for ({store_id})")
 
     except Exception as e:
@@ -75,6 +75,7 @@ def analyze_and_store(image_path):
 def query_store_audit(question, top_k=5):
     """Query vector DB with a natural language question"""
     query_emb = embed_text([question])[0]
+    print(collection)
     results = collection.query(
         query_embeddings=[query_emb],
         n_results=top_k
@@ -82,12 +83,28 @@ def query_store_audit(question, top_k=5):
     return results
 
 
+# def ask_audit_question(question):
+#     results = query_store_audit(question)
+#     print("\n🔍 Query:", question)
+#     print("Top Matches:\n")
+#     for doc, meta in zip(results['documents'][0], results['metadatas'][0]):
+#         print(f"({meta['store_id']}) | {meta['metric']} = {meta['score']}")
+#         print(f"Justification: {meta['justification']}")
+#         print("-" * 50)
+#     return results
+
 def ask_audit_question(question):
     results = query_store_audit(question)
+    print(results)
     print("\n🔍 Query:", question)
     print("Top Matches:\n")
-    for doc, meta in zip(results['documents'][0], results['metadatas'][0]):
-        print(f"({meta['store_id']}) | {meta['metric']} = {meta['score']}")
-        print(f"Justification: {meta['justification']}")
-        print("-" * 50)
+    # for doc, meta in zip(results['documents'][0], results['metadatas'][0]):
+    #     print(f"({meta['store_id']}) | {meta['metric']} = {meta['score']}")
+    #     print(f"Justification: {meta['justification']}")
+    #     print("-" * 50)
+    # display results
+    for i, doc in enumerate(results["documents"][0]):
+        print(f"\nResult {i+1}:")
+        print(f"Document: {doc}")
+        print(f"Score: {results['distances'][0][i]}")
     return results

@@ -1,0 +1,28 @@
+{
+  "parameters": [
+    {
+      "name": "cleanliness",
+      "description": "Rate how clean the store appears (floors, shelves, counters, walls).",
+      "type": "score",
+      "scale": "1-10"
+    },
+    {
+      "name": "empty_shelves_percentage",
+      "description": "Estimate the percentage of empty or unstocked shelves.",
+      "type": "percentage",
+      "scale": "0-100"
+    },
+    {
+      "name": "queue_length",
+      "description": "Describe the queue size at the billing counter (short, medium, long).",
+      "type": "category",
+      "values": ["short", "medium", "long"]
+    },
+    {
+      "name": "remarks",
+      "description": "Provide brief qualitative observations about the store.",
+      "type": "text"
+    }
+  ],
+  "response_format": "JSON"
+}
