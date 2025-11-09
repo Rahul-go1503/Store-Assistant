@@ -4,7 +4,7 @@ import re
 from utils.functions import embed_text, extract_date_from_filename
 from config.chroma_config import collection
 from utils.paths import STORE_INSIGHTS_PATH
-
+from datetime import datetime
 # ====== CONFIG ======
 CHROMA_COLLECTION = "store_insights"
 REVIEWS_INSIGHTS_FOLDER_PATH = r"backend\data\analyzed_reviews"
@@ -210,7 +210,7 @@ def load_reviews_insights_to_embedding():
                 "date": date,
                 "review_name": review_name
             })
-            ids.append(f"{record_id}_1")
+            ids.append(f"{record_id}_{date}_{datetime.now()}")
 
     if not documents:
         print(" No valid or new review insights found to embed.")
@@ -297,6 +297,6 @@ def load_videos_insights_to_embedding():
     print(f" ✅ Successfully embedded {len(documents)} new video insights into ChromaDB collection '{CHROMA_COLLECTION}'")
 
 if __name__ == "__main__":
-    load_image_insights_to_embedding()
-    load_videos_insights_to_embedding()
+    # load_image_insights_to_embedding()
+    # load_videos_insights_to_embedding()
     load_reviews_insights_to_embedding()
