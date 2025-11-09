@@ -71,7 +71,7 @@ def build_detailed_prompt(config_path: str) -> str:
 
 # Read existing insights if available
 if os.path.exists(STORE_INSIGHTS_PATH):
-    with open(INSIGHTS_PATH, "r") as f:
+    with open(STORE_INSIGHTS_PATH, "r") as f:
         all_insights = json.load(f)
 else:
     all_insights = {}

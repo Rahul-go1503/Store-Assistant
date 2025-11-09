@@ -1,4 +1,4 @@
-from store_audit.chromaDb import analyze_and_store, ask_audit_question, embed_text, ask_audit_question
+# from store_audit.chromaDb import analyze_and_store, ask_audit_question, embed_text, ask_audit_question
 
 from store_audit.analyze_visual import build_detailed_prompt, analyze_store_image
 
