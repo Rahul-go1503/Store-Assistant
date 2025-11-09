@@ -2,27 +2,97 @@
   "parameters": [
     {
       "name": "cleanliness",
-      "description": "Rate how clean the store appears (floors, shelves, counters, walls).",
+      "description": "Rate how clean the store appears (floors, shelves, counters, walls). Consider visible dust, spills, clutter, trash overflow, overall tidiness and misplaced or incorrect products in shelves.",
       "type": "score",
-      "scale": "1-10"
+      "scale": "1-10",
+      "benchmark": {
+        "target": 8,
+        "direction": "higher_is_better"
+      },
+      "outputs": {
+        "value_field": "cleanliness_score",
+        "meets_benchmark_field": "cleanliness_meets_benchmark",
+        "alert_field": "cleanliness_alert",
+        "confidence_field": "cleanliness_confidence"
+      }
     },
     {
       "name": "empty_shelves_percentage",
-      "description": "Estimate the percentage of empty or unstocked shelves.",
+      "description": "Estimate the percentage of shelf facings that are empty or clearly unstocked in the visible area.",
       "type": "percentage",
-      "scale": "0-100"
+      "scale": "0-100",
+      "benchmark": {
+        "target": 15,
+        "direction": "lower_is_better"
+      },
+      "outputs": {
+        "value_field": "empty_shelves_pct",
+        "meets_benchmark_field": "empty_shelves_meets_benchmark",
+        "alert_field": "empty_shelves_alert",
+        "confidence_field": "empty_shelves_confidence"
+      }
     },
     {
       "name": "queue_length",
-      "description": "Describe the queue size at the billing counter (short, medium, long).",
-      "type": "category",
-      "values": ["short", "medium", "long"]
+      "description": "Assess the queue at the billing/checkout area. Report both a numeric count of people waiting and a categorical label (short/medium/long). If multiple checkout counters are visible, compute the average number of people per active counter (exclude clearly closed/unmanned lanes). Count only customers in line (exclude those already being served if distinguishable), and base the category on the resulting average.",
+      "type": "numeric+category",
+      "numeric_unit": "people",
+      "category_values": ["short", "medium", "long"],
+      "categorization_rules": [
+        {
+          "category": "short",
+          "max_inclusive": 3
+        },
+        {
+          "category": "medium",
+          "min": 4,
+          "max_inclusive": 7
+        },
+        {
+          "category": "long",
+          "min": 8
+        }
+      ],
+      "benchmark": {
+        "target": 4,
+        "direction": "lower_is_better"
+      },
+      "outputs": {
+        "numeric_value_field": "queue_length_count",
+        "category_field": "queue_length_category",
+        "meets_benchmark_field": "queue_length_meets_benchmark",
+        "alert_field": "queue_length_alert",
+        "confidence_field": "queue_length_confidence"
+      }
     },
     {
       "name": "remarks",
-      "description": "Provide brief qualitative observations about the store.",
-      "type": "text"
+      "description": "Provide concise, objective observations that justify the scores and alerts (e.g., 'spill near POS', '3 empty facings in cereal bay', '~8 customers in queue, 2 tills open').",
+      "type": "text",
+      "outputs": {
+        "value_field": "remarks_text"
+      }
     }
   ],
-  "response_format": "JSON"
+  "response_format": "JSON",
+  "alert_logic": {
+    "definition": "For each parameter with a benchmark: meets_benchmark = (direction == 'higher_is_better' ? value >= target : value <= target). alert = NOT meets_benchmark.",
+    "severity_guidance": "Optionally add a top-level alerts array with severity if desired: low for minor deviation (<10% relative or <1 point on 1-10), medium for moderate (~10-25% or ~1 point), high for large (≥25% or ≥2 points)."
+  },
+  "example_response": {
+    "cleanliness_score": 7.5,
+    "cleanliness_meets_benchmark": false,
+    "cleanliness_alert": true,
+    "cleanliness_confidence": 0.82,
+    "empty_shelves_pct": 6,
+    "empty_shelves_meets_benchmark": true,
+    "empty_shelves_alert": false,
+    "empty_shelves_confidence": 0.76,
+    "queue_length_count": 5,
+    "queue_length_category": "medium",
+    "queue_length_meets_benchmark": false,
+    "queue_length_alert": true,
+    "queue_length_confidence": 0.88,
+    "remarks_text": "Minor clutter near aisle end-caps; two tills open; visible gap in cereal bay."
+  }
 }
