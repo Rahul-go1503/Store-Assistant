@@ -3,72 +3,17 @@ import json
 from config.OpenAIClient import client, deployment
 from openai import OpenAIError
 from datetime import datetime
+from handle_visuals.analyze_visual import save_insight
 
 # Paths
-REVIEWS_DIR = os.path.join("backend", "data", "reviews_json")
-PARAMS_PATH = os.path.join("backend", "handle_reviews", "parameters.json")
-ANALYZED_DIR = os.path.join("backend", "data", "analyzed_reviews")
+from utils.paths import REVIEWS_DIR, PARAMS_PATH, ANALYZED_DIR
+
+from utils.prompts import build_review_prompt
 os.makedirs(ANALYZED_DIR, exist_ok=True)
-
-
-def build_detailed_prompt(config_path: str) -> str:
-    """Builds a detailed instruction prompt from a JSON config file."""
-    with open(config_path, "r") as f:
-        config = json.load(f)
-
-    context = config.get("context", "You are an intelligent text analysis assistant.")
-    parameters = config.get("parameters", [])
-    response_format = config.get("response_format", "JSON")
-
-    param_desc_lines = []
-    for p in parameters:
-        line = f"- **{p['name']}**: {p['description']}"
-        if "scale" in p:
-            line += f" (scale: {p['scale']})"
-        if "values" in p:
-            line += f" (possible values: {', '.join(p['values'])})"
-        param_desc_lines.append(line)
-    param_desc_block = "\n".join(param_desc_lines)
-
-    schema_lines = "\n".join([f'  "{p["name"]}": "<value>"' for p in parameters])
-    example_lines = "\n".join([f'  "{p["name"]}": "example_value"' for p in parameters])
-
-    prompt = f"""{context}
-
-Your task is to carefully analyze customer reviews and evaluate them on the following parameters:
-
-{param_desc_block}
-
----
-
-### Instructions:
-1. Look at the reviews as if performing an **in-store audit**.
-2. Consider cleanliness, stock levels, lighting, and other visual aspects.
-3. Provide a **numerical or categorical** rating for each parameter.
-4. Be **objective and concise**.
-
----
-
-### Output Format:
-Return your findings strictly in {response_format} with this structure:
-
-{{ 
-{schema_lines}
-}}
-
-**Example:**
-{{
-{example_lines}
-}}
-
-Ensure your response is valid JSON with no extra commentary.
-"""
-    return prompt.strip()
-
 
 def analyze_customer_review(review: dict, store_id: str, iso_date: datetime):
     """Analyzes a single review using GPT and saves the structured scorecard."""
-    prompt = build_detailed_prompt(PARAMS_PATH)
+    prompt = build_review_prompt(PARAMS_PATH)
     review_text = review.get("snippet") or review.get("text") or ""
 
     messages = [
@@ -84,23 +29,20 @@ def analyze_customer_review(review: dict, store_id: str, iso_date: datetime):
         )
 
         result = response.choices[0].message.content
-        print(f"\n Analysis for {store_id} ({iso_date.date()}):\n{result}\n")
+        # print(f"\n Analysis for {store_id} ({iso_date.date()}):\n{result}\n")
 
-        safe_date = iso_date.strftime("%Y-%m-%d")
+        # safe_date = iso_date.strftime("%Y-%m-%d")
         review_id = review.get("review_id", "unknown")
-        output_path = os.path.join(ANALYZED_DIR, f"{store_id}_{review_id}_{safe_date}_analysis.json")
+        # output_path = os.path.join(ANALYZED_DIR, f"{store_id}_{review_id}_{safe_date}_analysis.json")
 
-        output_data = {
-            "store_id": store_id,
-            "review_id": review_id,
-            "iso_date": iso_date.isoformat(),
-            "analysis": result,
-        }
+        # output_data = {
+        #     "store_id": store_id,
+        #     "review_id": review_id,
+        #     "iso_date": iso_date.isoformat(),
+        #     "analysis": result,
+        # }
 
-        with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(output_data, f, indent=4, ensure_ascii=False)
-
-        print(f" Saved → {output_path}")
+        save_insight(store_id=store_id, name= review_id,insights=result, data_type="review")
         return result
 
     except OpenAIError as e:

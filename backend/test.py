@@ -7,4 +7,4 @@ from handle_visuals.analyze_visual import analyze_store_video
 
 # print(analyze_store_video(video_path="backend/sample_data/Output_videos/Store1-03-04-2024.mp4"))
 
-print(build_image_prompt(IMAGE_PARAMETER_PATH))
+# print(build_image_prompt(IMAGE_PARAMETER_PATH))
