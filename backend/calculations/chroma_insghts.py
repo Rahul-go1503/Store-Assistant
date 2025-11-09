@@ -3,7 +3,7 @@ import os
 import datetime
 from typing import Optional, Dict, Any, List
 from config.chroma_config import chroma_client, collection
-
+from config.OpenAIClient import client
 # try to import chromadb - handle gracefully if not installed
 try:
     import chromadb
@@ -12,7 +12,7 @@ except Exception as e:
     chromadb = None
 
 def _get_chroma_client():
-    return chroma_client
+    return client
 
 def get_query_embedding(query,client,emb_deployment="embedding_model"):
     """Generate embedding for the user query"""
@@ -30,6 +30,35 @@ def retrieve_context(query, top_k=3):
         n_results=top_k
     )
     return results
+def build_retrieval_prompt(store: Optional[str], metric: str, source: Optional[str]) -> str:
+    """
+    Converts a metric query into a natural language search query for ChromaDB.
+    Helps the embedding model retrieve contextually relevant vectors.
+    """
+
+    metric_expansions = {
+        "Queue Length (Avg / P95)": "queue length, waiting time, checkout time, or delay at billing counter",
+        "Customer Sentiment": "customer satisfaction, happiness, or feedback sentiment",
+        "Cleanliness Compliance": "cleanliness, hygiene, store maintenance, or tidiness",
+        "Staff behaviour": "staff behavior, helpfulness, friendliness, or attitude",
+        "Product Availability (Out-of-Stock Rate)": "product availability, out of stock, missing items, or empty shelves",
+        "Wait Time": "waiting time, delay, queue, or speed of service",
+        "Price Perception": "price fairness, expensive, cheap, value for money",
+        "Parking Availability": "parking space, ease of parking, or difficulty finding parking",
+        "Product Misplacement": "wrongly placed items, misplaced products, or disorganized shelves",
+        "Product Grouping": "product arrangement, grouping, or store layout",
+        "Area Congestion": "crowd, congestion, crowded store, or narrow aisles",
+        "Staff Availability": "number of staff, assistance available, or shortage of staff",
+    }
+
+    metric_desc = metric_expansions.get(metric, metric)
+    store_phrase = f"for {store}" if store else "across all stores"
+    src_phrase = f"based on {source} data" if source else ""
+
+    return (
+        f"Find recent {src_phrase} {store_phrase} mentioning {metric_desc}."
+        f" Focus on real customer feedback or observations."
+    )
 
 def fetch_latest_insight(store: Optional[str], metric: str, source: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """
@@ -37,8 +66,10 @@ def fetch_latest_insight(store: Optional[str], metric: str, source: Optional[str
     Falls back to latest date if multiple close matches are found.
     """
     try:
-        query = f"{store or ''} {metric} {source or ''}".strip()
+        query = build_retrieval_prompt(store, metric, source)
+        print(query)
         results = retrieve_context(query, top_k=5)
+        print(results)
     except Exception as e:
         print(f" Retrieval failed: {e}")
         return None

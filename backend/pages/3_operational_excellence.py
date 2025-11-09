@@ -17,7 +17,7 @@ def app():
 
     payload = build_category_payload(engine, sel_stores)
     cat = payload["categories"].get("Operational Excellence", {})
-
+    print(payload)
     for mname, meta in cat.items():
         if mname == "Employee Performance Rating distribution":
             st.subheader(mname)

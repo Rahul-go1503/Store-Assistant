@@ -170,10 +170,10 @@ def load_reviews_insights_to_embedding():
 
     for store, store_data in reviews_insights_data.items():
         for review in store_data.get("reviews", []):
-            review_name = review.get("review", "unknown.mp4")
+            review_name = review.get("review", "no_review_id")
             # date = extract_date_from_filename(review_name)
             insights = review.get("insights", {})
-
+            date = review.get("date","1900-01-01")
             record_id = f"{store}_{review_name}".replace(" ", "_")
             if record_id in existing_ids:
                 continue  # Skip duplicates
@@ -189,7 +189,7 @@ def load_reviews_insights_to_embedding():
             # Build descriptive text for embedding
             text = (
                 f"Store: {store}\n"
-                f"Date: {'NA'}\n"
+                f"Date: {date}\n"
                 f"Cleanliness Score: {insights.get('cleanliness_score')}, "
                 f"Alert Severity: {insights.get('cleanliness_alert_severity')}, "
                 f"Confidence: {insights.get('cleanliness_confidence')}\n"
@@ -207,7 +207,7 @@ def load_reviews_insights_to_embedding():
             metadatas.append({
                 "store": store,
                 "source": "image",
-                "date": 'NA',
+                "date": date,
                 "review_name": review_name
             })
             ids.append(record_id)
@@ -297,6 +297,6 @@ def load_videos_insights_to_embedding():
     print(f" ✅ Successfully embedded {len(documents)} new video insights into ChromaDB collection '{CHROMA_COLLECTION}'")
 
 if __name__ == "__main__":
-    # load_image_insights_to_embedding()
-    # load_videos_insights_to_embedding()
+    load_image_insights_to_embedding()
+    load_videos_insights_to_embedding()
     load_reviews_insights_to_embedding()

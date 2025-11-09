@@ -18,7 +18,7 @@ def app():
 
     payload = build_category_payload(engine, sel_stores)
     cat = payload["categories"].get("Customer Experience & Sentiment", {})
-
+    print(payload)
     for mname, meta in cat.items():
         st.subheader(mname)
         v = meta["value"]

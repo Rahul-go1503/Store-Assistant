@@ -1,7 +1,7 @@
 import os
 from handle_visuals.analyze_visual import analyze_store_image, analyze_store_video
 from handle_reviews.analyze_reviews import read_and_analyze_reviews
-
+from utils.paths import VIDEO_FOLDER, IMAGE_FOLDER
 # ===== CONFIG =====
 UNSUPPORTED_EXTENSIONS = {".avif"}
 
@@ -44,13 +44,13 @@ def generate_video_insights(video_folder):
         print(f"Done: {file_name}\n")
 
 
-if __name__ == "__main__":
+def generate_store_insights_from_all_sources():
     print("=== Generating Store Insights ===\n")
 
     # Run image insights
     generate_image_insights(IMAGE_FOLDER)
 
-    # Run video insights
+    # # Run video insights
     generate_video_insights(VIDEO_FOLDER)
 
     # Run review insights
