@@ -7,3 +7,4 @@ env/
 venv/
 sample_data/
 chroma_store/
+.vs

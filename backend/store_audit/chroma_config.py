@@ -7,12 +7,11 @@ if not hasattr(np, "float_"):
 
 import chromadb
 from chromadb.config import Settings
-from chromadb.utils import embedding_functions
 
 
 
 # 👇 Path to persist Chroma DB
-persist_directory = "./backend/chroma_store"
+persist_directory = "backend/chroma_store"
 os.makedirs(persist_directory, exist_ok=True)
 
 # 👇 Initialize Chroma client with persistent storage

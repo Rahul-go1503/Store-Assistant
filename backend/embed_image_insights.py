@@ -1,11 +1,10 @@
 import json
-import chromadb
-from config.OpenAIClient import emb_deployment
-from store_audit.chromaDb import embed_text
 from store_audit.chroma_config import collection
+from utils.functions import embed_text
+from utils.paths import STORE_INSIGHTS_PATH
 
 # ====== CONFIG ======
-JSON_PATH = r"backend\data\store_insights.json"   # path to your JSON
+JSON_PATH =  STORE_INSIGHTS_PATH  # path to your JSON
 CHROMA_COLLECTION = "store_insights"        # collection name
 # EMBED_MODEL = emb_deployment            # embedding model
 
@@ -55,14 +54,6 @@ for store, store_data in insights_data.items():
         ids.append(f"{store}_{image_name}")
 
 # ====== CREATE EMBEDDINGS ======
-# def embed_text(texts):
-#     """Generate embeddings using Azure OpenAI"""
-#     print(emb_deployment)
-#     response = client.embeddings.create(
-#         model= 'embedding_model',
-#         input=texts
-#     )
-#     return [d.embedding for d in response.data]
 
 embeddings = embed_text(documents)
 # print(embeddings)
