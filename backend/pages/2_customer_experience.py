@@ -4,6 +4,7 @@ from fr_config.connection import get_engine, fetch_df
 from calculations.combine_metrics import build_category_payload
 import os
 
+
 def app():
     st.header("Customer Experience & Sentiment")
     st.write("Customer-facing KPIs — reviews and image-derived signals included when available.")

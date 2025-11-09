@@ -3,6 +3,7 @@ import os
 import datetime
 from typing import Optional, Dict, Any, List
 from config.chroma_config import chroma_client, collection
+from config.OpenAIClient import client
 
 # try to import chromadb - handle gracefully if not installed
 try:
@@ -24,7 +25,7 @@ def get_query_embedding(query,client,emb_deployment="embedding_model"):
 
 def retrieve_context(query, top_k=3):
     """Retrieve the most relevant stored insights from Chroma"""
-    query_emb = get_query_embedding(query,client=_get_chroma_client())
+    query_emb = get_query_embedding(query,client=client)
     results = collection.query(
         query_embeddings=[query_emb],
         n_results=top_k
