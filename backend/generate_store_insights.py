@@ -1,6 +1,5 @@
 import os
-from handle_visuals.chromaDb import analyze_and_store
-from handle_visuals.analyze_store_image import analyze_store_image
+from handle_visuals.analyze_visual import analyze_store_image
 from handle_reviews.analyze_reviews import read_and_analyze_reviews
 
 # ===== CONFIG =====
