@@ -20,17 +20,19 @@ def save_insight(store_id, name, insights, data_type="image"):
     Save structured insights (image or video) to the JSON file under the correct store.
     data_type: "image" or "video"
     """
-    if data_type not in ["image", "video"]:
-        raise ValueError("data_type must be either 'image' or 'video'")
+    if data_type not in ["image", "video", "review"]:
+        raise ValueError("data_type must be either 'image' or 'video or review'")
 
     # Load existing store data or initialize
-    store_data = all_insights.get(store_id, {"images": [], "videos": []})
+    store_data = all_insights.get(store_id, {"images": [], "videos": [], "reviews": []})
 
     # Ensure keys exist
     if "images" not in store_data:
         store_data["images"] = []
     if "videos" not in store_data:
         store_data["videos"] = []
+    if "reviews" not in store_data:
+        store_data["reviews"] = []
 
     # Try to parse insights if it's a string
     if isinstance(insights, str):
@@ -40,7 +42,13 @@ def save_insight(store_id, name, insights, data_type="image"):
             print(f"Could not parse insights for {store_id} {name}")
 
     # Build entry based on type
-    entry_key = "image_name" if data_type == "image" else "video_name"
+    entry_key = "image_name" 
+    if data_type == "video":
+        entry_key = "video_name"
+    elif data_type == "review":
+        entry_key = "review"
+
+        
     store_data[f"{data_type}s"].append({
         entry_key: name,
         "insights": insights
@@ -179,7 +187,7 @@ def analyze_store_video(video_path: str):
             "content": [
                 {
                     "type": "text",
-                    "text": "Analyze the following store video and provide a structured scorecard."
+                    "text": "Analyze the following store video frames and provide a structured scorecard."
                 },
                 *[
                     {"type": "image_url", "image_url": {"url": encode_image(image_path)}, "detail": "low"}
@@ -221,3 +229,5 @@ def analyze_store_video(video_path: str):
     except Exception as e:
         print(f"Error: Unexpected error analyzing {video_path}: {e}")
         return None
+
+
