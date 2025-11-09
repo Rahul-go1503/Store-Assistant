@@ -1,5 +1,5 @@
 
-import base64
+import base64,re
 from mimetypes import guess_type
 from config.OpenAIClient import client, emb_deployment
 
@@ -21,3 +21,11 @@ def embed_text(texts):
         input=texts
     )
     return [d.embedding for d in response.data]
+
+
+def extract_date_from_filename(filename: str):
+    """Extracts date (dd-mm-yyyy) from filename like Store1-01-12-2024.png"""
+    match = re.search(r"(\d{2}-\d{2}-\d{4})", filename)
+    if match:
+        return match.group(1)
+    return "31-12-9999"

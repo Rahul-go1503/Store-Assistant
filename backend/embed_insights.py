@@ -1,21 +1,13 @@
 import os
 import json
 import re
-from utils.functions import embed_text
+from utils.functions import embed_text, extract_date_from_filename
 from config.chroma_config import collection
 
 # ====== CONFIG ======
 IMAGES_INSIGHTS_FILE_PATH = r"backend\data\analyzed_images\store_insights.json"
 CHROMA_COLLECTION = "store_insights"
 REVIEWS_INSIGHTS_FOLDER_PATH = r"backend\data\analyzed_reviews"
-
-
-def extract_date_from_filename(filename: str):
-    """Extracts date (dd-mm-yyyy) from filename like Store1-01-12-2024.png"""
-    match = re.search(r"(\d{2}-\d{2}-\d{4})", filename)
-    if match:
-        return match.group(1)
-    return "Unknown"
 
 
 def get_existing_ids():

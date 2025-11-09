@@ -3,71 +3,10 @@ import os, json, re, cv2
 from config.OpenAIClient import client ,deployment
 from openai import OpenAIError
 from statistics import mean
-from utils.functions import encode_image
-from utils.paths import STORE_INSIGHTS_PATH, IMAGE_PARAMETER_PATH
-
-def build_detailed_prompt(config_path: str) -> str:
-    with open(config_path, "r") as f:
-        config = json.load(f)
-
-    context = config.get("context", "You are an intelligent image analysis assistant.")
-    parameters = config.get("parameters", [])
-    response_format = config.get("response_format", "JSON")
-
-    # Build parameter description lines
-    param_desc_lines = []
-    for p in parameters:
-        line = f"- **{p['name']}**: {p['description']}"
-        if "scale" in p:
-            line += f" (scale: {p['scale']})"
-        if "values" in p:
-            line += f" (possible values: {', '.join(p['values'])})"
-        param_desc_lines.append(line)
-    param_desc_block = "\n".join(param_desc_lines)
-
-    # Build the JSON schema and example blocks separately (so we don't need to escape braces)
-    schema_lines = "\n".join([f'  "{p["name"]}": "<value>"' for p in parameters])
-    example_lines = "\n".join([f'  "{p["name"]}": "example_value"' for p in parameters])
-
-    prompt = f"""{context}
-
-    Your task is to carefully analyze a given store image and evaluate it on the following parameters.
-    Each parameter is described below so you understand what to look for visually and how to rate it.
-
-    {param_desc_block}
-
-    ---
-
-    ### Instructions:
-    1. Look at the store image as if you are performing an **in-store audit**.
-    2. Pay attention to visual indicators such as:
-    - Cleanliness of floors, shelves, and checkout areas.
-    - Stock levels and empty shelves.
-    - Length of queues or congestion at billing counters.
-    - Lighting quality, signage, and overall presentation.
-    3. For each parameter, provide a **numerical or categorical value** according to the definition above.
-    4. Be **objective and concise** — your goal is to provide structured, consistent, factual insights.
-
-    ---
-
-    ### Output Format:
-    Return your findings **strictly in {response_format}**, with the following structure:
-
-    {{ 
-    {schema_lines}
-    }}
-
-    **Example:**
-    {{
-    {example_lines}
-    }}
-
-    ---
-
-    Ensure your response is valid JSON, uses no extra commentary, and follows the specified schema exactly.
-    """
-    return prompt.strip()
-
+from utils.functions import encode_image, extract_date_from_filename
+from utils.paths import STORE_INSIGHTS_PATH, IMAGE_PARAMETER_PATH, VIDEO_PARAMETER_PATH
+from utils.prompts import build_image_prompt, build_video_prompt
+from utils.constants import FRAME_RATE
 
 # Read existing insights if available
 if os.path.exists(STORE_INSIGHTS_PATH):
@@ -76,21 +15,41 @@ if os.path.exists(STORE_INSIGHTS_PATH):
 else:
     all_insights = {}
 
-def save_insight(store_id, image_name, insights):
-    store_data = all_insights.get(store_id, {"images": []})
+def save_insight(store_id, name, insights, data_type="image"):
+    """
+    Save structured insights (image or video) to the JSON file under the correct store.
+    data_type: "image" or "video"
+    """
+    if data_type not in ["image", "video"]:
+        raise ValueError("data_type must be either 'image' or 'video'")
 
-    # ✅ Fix: parse if it's a string
+    # Load existing store data or initialize
+    store_data = all_insights.get(store_id, {"images": [], "videos": []})
+
+    # Ensure keys exist
+    if "images" not in store_data:
+        store_data["images"] = []
+    if "videos" not in store_data:
+        store_data["videos"] = []
+
+    # Try to parse insights if it's a string
     if isinstance(insights, str):
         try:
             insights = json.loads(insights.replace("'", "\""))
         except Exception:
-            print(f"⚠️ Could not parse insights for {store_id} {image_name}")
+            print(f"Could not parse insights for {store_id} {name}")
 
-    store_data["images"].append({
-        "image_name": image_name,
+    # Build entry based on type
+    entry_key = "image_name" if data_type == "image" else "video_name"
+    store_data[f"{data_type}s"].append({
+        entry_key: name,
         "insights": insights
     })
+
+    # Update global insights
     all_insights[store_id] = store_data
+
+    # Save to file
     with open(STORE_INSIGHTS_PATH, "w") as f:
         json.dump(all_insights, f, indent=4)
 
@@ -109,10 +68,12 @@ def aggregate_store_scores():
 
 
 
-def extract_frames(video_path, output_dir, frame_rate=20):
-    os.makedirs(output_dir, exist_ok=True)
+def extract_frames(video_path, frame_rate=FRAME_RATE):
     vidcap = cv2.VideoCapture(video_path)
-    output_dir = r"backend/sample_data/video_frames/"
+    filename = os.path.basename(video_path)
+    store_id = filename.split('-')[0]
+    output_dir = os.path.join("backend", "sample_data", "video_frames",store_id, filename)
+    os.makedirs(output_dir, exist_ok=True)
     fps = int(vidcap.get(cv2.CAP_PROP_FPS))
     count = 0
     frame_count = 0
@@ -140,21 +101,21 @@ def analyze_store_image(image_path: str):
     Handles file, API, and response errors gracefully.
     """
 
-    # 1️⃣ Validate image path
+    # 1. Validate image path
     if not os.path.exists(image_path):
         print(f" File not found: {image_path}")
         return None
 
-    # 2️⃣ Encode image safely
+    # 2️. Encode image safely
     try:
         image_url = encode_image(image_path=image_path)
     except Exception as e:
         print(f"⚠️ Failed to encode image {image_path}: {e}")
         return None
 
-    # 3️⃣ Prepare the messages
+    # 3️. Prepare the messages
     messages = [
-        {"role": "system", "content": build_detailed_prompt(config_path= IMAGE_PARAMETER_PATH)},
+        {"role": "system", "content": build_image_prompt(config_path= IMAGE_PARAMETER_PATH)},
         {
             "role": "user",
             "content": [
@@ -173,7 +134,7 @@ def analyze_store_image(image_path: str):
     else:
         date = '31-12-9999'
         
-    # 4️⃣ Make API call safely
+    # 4️. Make API call safely
     try:
         response = client.chat.completions.create(
             model=deployment,
@@ -183,11 +144,11 @@ def analyze_store_image(image_path: str):
 
         # Validate response structure
         if not response.choices or not hasattr(response.choices[0], "message"):
-            print(f"⚠️ Unexpected response format for {image_path}")
+            print(f"Unexpected response format for {image_path}")
             return None
 
         result = response.choices[0].message.content
-        save_insight(store_id=store_id, image_name=filename,insights=result)
+        save_insight(store_id=store_id, name=filename,insights=result)
         return result
 
     except OpenAIError as e:
@@ -204,28 +165,21 @@ def analyze_store_video(video_path: str):
     Handles file, API, and response errors gracefully.
     """
 
-    # 1️⃣ Validate image path
+    #  Validate image path
     if not os.path.exists(video_path):
         print(f" File not found: {video_path}")
         return None
 
-    # # 2️⃣ Encode image safely
-    # try:
-    #     image_url = encode_image(image_path=image_path)
-    # except Exception as e:
-    #     print(f"⚠️ Failed to encode image {image_path}: {e}")
-    #     return None
     frames = extract_frames(video_path=video_path)
-    # 3️⃣ Prepare the messages
+    #  Prepare the messages
     messages=[
+        {"role": "system", "content": build_video_prompt(config_path= VIDEO_PARAMETER_PATH)},
         {
             "role": "user",
             "content": [
                 {
                     "type": "text",
-                    "text": (
-                        "These are frames from a video that I want to upload. Generate a compelling description that I can upload along with the video."
-                    )
+                    "text": "Analyze the following store video and provide a structured scorecard."
                 },
                 *[
                     {"type": "image_url", "image_url": {"url": encode_image(image_path)}, "detail": "low"}
@@ -233,7 +187,7 @@ def analyze_store_video(video_path: str):
                 ]
             ]
         }
-    ],
+    ]
 
     filename = os.path.basename(video_path)
     store_id = filename.split('-')[0] 
@@ -244,7 +198,7 @@ def analyze_store_video(video_path: str):
     else:
         date = '31-12-9999'
         
-    # 4️⃣ Make API call safely
+    # Make API call safely
     try:
         response = client.chat.completions.create(
             model=deployment,
@@ -254,16 +208,16 @@ def analyze_store_video(video_path: str):
 
         # Validate response structure
         if not response.choices or not hasattr(response.choices[0], "message"):
-            print(f"⚠️ Unexpected response format for {video_path}")
+            print(f"Unexpected response format for {video_path}")
             return None
 
         result = response.choices[0].message.content
-        # save_insight(store_id=store_id, image_name=filename,insights=result)
+        save_insight(store_id=store_id, name=filename,insights=result, data_type='video')
         return result
 
     except OpenAIError as e:
-        print(f"❌ OpenAI API error for {video_path}: {e}")
+        print(f"Error: OpenAI API error for {video_path}: {e}")
         return None
     except Exception as e:
-        print(f"⚠️ Unexpected error analyzing {video_path}: {e}")
+        print(f"Error: Unexpected error analyzing {video_path}: {e}")
         return None

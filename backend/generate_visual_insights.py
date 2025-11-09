@@ -33,7 +33,8 @@ def generate_video_insights(video_folder):
     for file_name in os.listdir(video_folder):
         file_path = os.path.join(video_folder, file_name)
 
-        print(f"🔍 Analyzing {file_name} ...")
+        print(f"Analyzing {file_name} ...")
         analysis = analyze_store_video(file_path)
-        print(f"✅ Done: {file_name}\n")
+        print(f"Done: {file_name}\n")
 
+# generate_video_insights(VIDEO_FOLDER)
