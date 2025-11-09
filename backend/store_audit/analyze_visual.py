@@ -1,9 +1,10 @@
 
-import base64, os, json, re
-from mimetypes import guess_type
+import os, json, re, cv2
 from config.OpenAIClient import client ,deployment
 from openai import OpenAIError
 from statistics import mean
+from utils.functions import encode_image
+from utils.paths import STORE_INSIGHTS_PATH, IMAGE_PARAMETER_PATH
 
 def build_detailed_prompt(config_path: str) -> str:
     with open(config_path, "r") as f:
@@ -68,11 +69,9 @@ def build_detailed_prompt(config_path: str) -> str:
     return prompt.strip()
 
 
-INSIGHTS_PATH = r"backend\data\store_insights.json"
-
 # Read existing insights if available
-if os.path.exists(INSIGHTS_PATH):
-    with open(INSIGHTS_PATH, "r") as f:
+if os.path.exists(STORE_INSIGHTS_PATH):
+    with open(STORE_INSIGHTS_PATH, "r") as f:
         all_insights = json.load(f)
 else:
     all_insights = {}
@@ -110,16 +109,30 @@ def aggregate_store_scores():
 
 
 
-def encode_image(image_path):
-    # Guess the MIME type
-    mime_type, _ = guess_type(image_path)
-    if mime_type is None:
-        mime_type = 'application/octet-stream' 
+def extract_frames(video_path, output_dir, frame_rate=20):
+    os.makedirs(output_dir, exist_ok=True)
+    vidcap = cv2.VideoCapture(video_path)
+    output_dir = r"backend/sample_data/video_frames/"
+    fps = int(vidcap.get(cv2.CAP_PROP_FPS))
+    count = 0
+    frame_count = 0
+    frames = []
+    while True:
+        success, frame = vidcap.read()
+        if not success:
+            break
 
-    with open(image_path, "rb") as image_file:
-        encoded_string = base64.b64encode(image_file.read()).decode("utf-8")
-        
-    return f"data:{mime_type};base64,{encoded_string}"
+        if count % (fps * frame_rate) == 0:  # every few seconds
+            frame_path = os.path.join(output_dir, f"frame_{frame_count:04d}.jpg")
+            cv2.imwrite(frame_path, frame)
+            frames.append(frame_path)
+            frame_count += 1
+
+        count += 1
+    vidcap.release()
+    # return frames path
+    return frames
+
 
 def analyze_store_image(image_path: str):
     """
@@ -141,7 +154,7 @@ def analyze_store_image(image_path: str):
 
     # 3️⃣ Prepare the messages
     messages = [
-        {"role": "system", "content": build_detailed_prompt(config_path=r"backend\store_audit\parameters.json")},
+        {"role": "system", "content": build_detailed_prompt(config_path= IMAGE_PARAMETER_PATH)},
         {
             "role": "user",
             "content": [
@@ -184,3 +197,73 @@ def analyze_store_image(image_path: str):
         print(f"⚠️ Unexpected error analyzing {image_path}: {e}")
         return None
 
+
+def analyze_store_video(video_path: str):
+    """
+    Analyzes a store image using GPT-based vision model and returns a structured scorecard.
+    Handles file, API, and response errors gracefully.
+    """
+
+    # 1️⃣ Validate image path
+    if not os.path.exists(video_path):
+        print(f"❌ File not found: {video_path}")
+        return None
+
+    # # 2️⃣ Encode image safely
+    # try:
+    #     image_url = encode_image(image_path=image_path)
+    # except Exception as e:
+    #     print(f"⚠️ Failed to encode image {image_path}: {e}")
+    #     return None
+    frames = extract_frames(video_path=video_path)
+    # 3️⃣ Prepare the messages
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": (
+                        "These are frames from a video that I want to upload. Generate a compelling description that I can upload along with the video."
+                    )
+                },
+                *[
+                    {"type": "image_url", "image_url": {"url": encode_image(image_path)}, "detail": "low"}
+                    for image_path in frames
+                ]
+            ]
+        }
+    ],
+
+    filename = os.path.basename(video_path)
+    store_id = filename.split('-')[0] 
+    match = re.search(r"\d{2}-\d{2}-\d{4}", filename)
+
+    if match:
+        date = match.group()
+    else:
+        date = '31-12-9999'
+        
+    # 4️⃣ Make API call safely
+    try:
+        response = client.chat.completions.create(
+            model=deployment,
+            messages=messages,
+            max_tokens=500,
+        )
+
+        # Validate response structure
+        if not response.choices or not hasattr(response.choices[0], "message"):
+            print(f"⚠️ Unexpected response format for {video_path}")
+            return None
+
+        result = response.choices[0].message.content
+        # save_insight(store_id=store_id, image_name=filename,insights=result)
+        return result
+
+    except OpenAIError as e:
+        print(f"❌ OpenAI API error for {video_path}: {e}")
+        return None
+    except Exception as e:
+        print(f"⚠️ Unexpected error analyzing {video_path}: {e}")
+        return None
