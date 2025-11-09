@@ -25,7 +25,13 @@ def app():
     st.header("Insights Agent — Ask for a store-level explanation")
     st.write("Upload store images or videos and ask the LLM to generate insights.")
 
-    # --- Engine / stores setup ---
+    # --- Initialize session state ---
+    if "messages" not in st.session_state:
+        st.session_state.messages = []  # history
+
+    if "input_text" not in st.session_state:
+        st.session_state.input_text = ""
+
     engine = get_engine()
     store_col = os.getenv("STORE_COL", "Store")
     txn_table = os.getenv("TXN_TABLE", "dbo.customer_transactions")
@@ -34,19 +40,9 @@ def app():
     sel_store = st.selectbox("Store", options=["ALL"] + all_stores, index=0)
     sel_stores = None if sel_store == "ALL" else [sel_store]
 
+
     payload = build_category_payload(engine, sel_stores)
     prompt_store = sel_store if sel_store != "ALL" else "Consider All stores, and give overall analysis"
-
-    # --- Session state initialization ---
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
-
-    if "input_text" not in st.session_state:
-        st.session_state.input_text = ""
-
-    if "all_media" not in st.session_state:
-        st.session_state.all_media = []  # Persist all previous media for context
-
     # --- Display chat history ---
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
@@ -66,21 +62,10 @@ def app():
         key="input_area"
     )
 
-    image_files = st.file_uploader(
-        "Upload store images",
-        type=["jpg", "jpeg", "png"],
-        accept_multiple_files=True,
-        key="image_uploader"
-    )
+    image_files = st.file_uploader("Upload store images", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
+    video_files = st.file_uploader("Upload store videos", type=["mp4", "mov", "avi"], accept_multiple_files=True)
 
-    video_files = st.file_uploader(
-        "Upload store videos",
-        type=["mp4", "mov", "avi"],
-        accept_multiple_files=True,
-        key="video_uploader"
-    )
-
-    # --- On submit ---
+    # --- Submit button ---
     if st.button("Get Insight"):
         user_text = st.session_state.input_text.strip()
         if not user_text and not image_files and not video_files:
@@ -89,7 +74,7 @@ def app():
             media_inputs = []
             temp_paths = []
 
-            # Save new images
+            # Save images
             if image_files:
                 for img in image_files:
                     temp_path = os.path.join(tempfile.gettempdir(), img.name)
@@ -98,7 +83,7 @@ def app():
                     temp_paths.append(temp_path)
                     media_inputs.append({"type": "image", "path": temp_path})
 
-            # Save new videos
+            # Save videos
             if video_files:
                 for vid in video_files:
                     temp_path = os.path.join(tempfile.gettempdir(), vid.name)
@@ -107,20 +92,12 @@ def app():
                     temp_paths.append(temp_path)
                     media_inputs.append({"type": "video", "path": temp_path})
 
-            # --- Add new media to all_media for persistent context ---
-            st.session_state.all_media.extend(media_inputs)
-
-            # --- Append user message to chat history ---
+            # Append user message to history
             st.session_state.messages.append({
                 "role": "user",
                 "content": user_text or "[Media uploaded]",
                 "media": media_inputs
             })
-
-            # --- Clear input & upload widgets ---
-            st.session_state.input_text = ""
-            st.session_state.image_files = []
-            st.session_state.video_files = []
 
             # --- Prepare KPI context ---
             context_lines = []
@@ -129,29 +106,22 @@ def app():
                 for mname, meta in metrics.items():
                     context_lines.append(f"{mname}: {meta.get('value')} (source={meta.get('source')})")
             context = "\n".join(context_lines)
-
-            # --- Consolidate media insights for LLM ---
-            media_context_lines = []
-            for m in st.session_state.all_media:
-                media_context_lines.append(f"Media ({m['type']}): {m['path']}")
-
-            media_context = "\n".join(media_context_lines) if media_context_lines else "No media insights."
-
-            # --- Call LLM / bot ---
+            
+            # Clear input box
+            st.session_state.input_text = ""
             additional_query = (
-                f"You are a helpful retail analyst. Use the context below for answering user questions.\n\n"
-                f"Context for {prompt_store}:\n{context}\n\n"
-                f"Media Insights:\n{media_context}\n\n"
+                f"You are a helpful retail analyst. Use the context below for answering user questions.\n"
+                f"Context for {prompt_store}:\n\n{context}\n\n"
                 f"Answer in concise bullets and, if appropriate, suggest next steps."
             )
+            # Call LLM / bot
+            out = ask_store_bot(user_text,additional_query=additional_query, media=media_inputs)
 
-            out = ask_store_bot(user_text, additional_query=additional_query, media=st.session_state.all_media)
-
-            # --- Append assistant response ---
+            # Append assistant response
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": out,
                 "media": []
             })
 
-            # Streamlit auto-refreshes to show updated chat and cleared inputs
+            # Streamlit will automatically re-run and display updated chat history

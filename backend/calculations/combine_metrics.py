@@ -16,9 +16,9 @@ CATEGORY_METRICS = {
     },
     "Customer Experience & Sentiment": {
         "Google Review Rating": ["review"],
-        "NLP Sentiment Score of Reviews": ["structured", "review"],  # you marked both
-        "Queue Length (Avg / P95)": ["image", "review"],
-        "Queue Length per Open Checkout Lanes": ["image"],
+        "NLP Sentiment Score of Reviews": ["structured", "video", "review"],  # you marked both
+        "Queue Length (Avg / P95)": ["image", "video", "review"],
+        "Queue Length per Open Checkout Lanes": ["image", "video"],
     },
     "Operational Excellence": {
         "Sales per Labor Hour": ["structured"],
@@ -26,31 +26,15 @@ CATEGORY_METRICS = {
         "Labor Coverage vs Demand Curve": ["structured"],
         "Employee Performance Rating distribution": ["structured"],
         "Staff behaviour": ["review"],
-        "Staff Availability": ["image", "structured"],
+        "Staff Availability": ["image", "video", "structured"],
     },
     "Store Environment": {
-        "Cleanliness Compliance": ["image", "review"],
-        "On-Shelf Availability": ["image", "structured"],
-        "Placement Quality Score": ["image"],
+        "Cleanliness Compliance": ["image", "video", "review"],
+        "On-Shelf Availability": ["image", "video", "structured"],
+        "Placement Quality Score": ["image", "video"],
     }
 }
 
-def _map_structured_keys():
-    """
-    map our calculate_metrics keys to human metric names used above
-    """
-    return {
-        "Total Sales": "TotalSales",
-        "Average Transaction Value": "AverageTransactionValue",
-        "Items per Basket": "ItemsPerBasket",
-        "Unique Customer Count": "UniqueCustomers",
-        "New Customer Count": "NewCustomers",
-        "NLP Sentiment Score of Reviews": "SentimentScore",
-        "Sales per Labor Hour": "SalesPerLaborHour",
-        "Transactions per Labor Hour": "TransactionsPerLaborHour",
-        "Labor Coverage vs Demand Curve": "CoverageIndex",
-        # Employee distribution handled separately
-    }
 
 from typing import Dict, Any, Optional, List
 
@@ -117,8 +101,8 @@ def build_category_payload(engine, sel_stores: Optional[List[str]] = None) -> Di
                     date = payload["labels"].get("latest")
 
             # If structured missing or not allowed, query Chroma
-            if (value is None) and any(s in ["image", "review"] for s in allowed_sources):
-                chroma_order = [s for s in allowed_sources if s in ("image", "review")]
+            if (value is None) and any(s in ["image", "video" "review"] for s in allowed_sources):
+                chroma_order = [s for s in allowed_sources if s in ("image",  "video" "review")]
                 rec = None
                 for s in chroma_order:
                     rec = fetch_metric_value(
