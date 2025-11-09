@@ -73,24 +73,35 @@ def app():
     
     # CAUSE KPIs
     st.subheader(f"Cause KPIs - {labels['latest']} (vs {labels['prev']})")
-    col9, col10 = st.columns(2)
+
+    # Row 1: Only Labor Coverage metric
+    col9 = st.columns(1)[0]
     with col9:
         cov = cur['CoverageIndex']
         cov_prev = prev['CoverageIndex']
-        st.metric("Labor Coverage vs Demand Curve (Coverage Index)",
-                f"{(cov*100.0):.1f}%" if cov is not None else "-",
-                delta=(f"{pct_delta(cov, cov_prev):+.1f}%" if pct_delta(cov, cov_prev) is not None else "N/A"))
-    with col10:
-        st.write("**Employee Performance Rating distribution** (current vs last month)")
-        dist = kpis["distribution"].copy()
-        if dist is not None and not dist.empty:
-            dist["Rating"] = dist["Rating"].fillna("(Unknown)")
-            dist = dist.rename(columns={"Cnt_Cur":"Current Count","Pct_Cur":"Current %","Cnt_Prev":"Prev Count","Pct_Prev":"Prev %"})
-            # Compute delta % column
-            if "Current %" in dist.columns and "Prev %" in dist.columns:
-                dist["Δ% vs Prev"] = dist.apply(lambda r: (r["Current %"] - r["Prev %"]) if (not math.isnan(r["Prev %"])) else None, axis=1)
-            st.dataframe(dist, use_container_width=True)
-        else:
-            st.info("No active employees found in the latest month for the selected stores.")
+        st.metric(
+            "Labor Coverage vs Demand Curve (Coverage Index)",
+            f"{(cov*100.0):.1f}%" if cov is not None else "-",
+            delta=(f"{pct_delta(cov, cov_prev):+.1f}%" if pct_delta(cov, cov_prev) is not None else "N/A")
+        )
+
+    # Row 2: Table on a new line
+    st.markdown("### Employee Performance Rating distribution (current vs last month)")
+    dist = kpis["distribution"].copy()
+    if dist is not None and not dist.empty:
+        dist["Rating"] = dist["Rating"].fillna("(Unknown)")
+        dist = dist.rename(columns={
+            "Cnt_Cur": "Current Count",
+            "Pct_Cur": "Current %",
+            "Cnt_Prev": "Prev Count",
+            "Pct_Prev": "Prev %"
+        })
+        if "Current %" in dist.columns and "Prev %" in dist.columns:
+            dist["Δ% vs Prev"] = dist.apply(
+                lambda r: (r["Current %"] - r["Prev %"]) if (not math.isnan(r["Prev %"])) else None, axis=1
+            )
+        st.dataframe(dist, use_container_width=True)
+    else:
+        st.info("No active employees found in the latest month for the selected stores.")
     
     st.caption("Tip: Use the sidebar to filter by stores; KPIs recalc for the latest month present in the filtered data.")
